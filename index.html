@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P Notify – ডেমো</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg1:#eef2ff;--bg2:#f8faff;--card:#fff;--text:#12172b;--mute:#6b7390;--line:#d9def0;--acc:#4f6df5;--acc2:#7a93ff;--ok:#16a34a;--bad:#dc2626}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg1:#05070f;--bg2:#0d1230;--card:#0b0f1f;--text:#e8ecff;--mute:#8b94b8;--line:#1e2548;--acc:#5b7cff;--acc2:#8aa0ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg1:#05070f;--bg2:#0d1230;--card:#0b0f1f;--text:#e8ecff;--mute:#8b94b8;--line:#1e2548;--acc:#5b7cff;--acc2:#8aa0ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,var(--bg2),var(--bg1));color:var(--text);font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,sans-serif}
+.wrap{max-width:440px;margin:0 auto;padding:16px 18px 40px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:14px}
+.pill{font-size:12px;color:var(--ok);display:flex;align-items:center;gap:6px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.bell{width:76px;height:76px;margin:6px auto 18px;border-radius:22px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:32px;position:relative}
+.bell.ring{animation:ring .6s}
+@keyframes ring{20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+h1{font-size:22px;text-align:center;margin:0 0 6px}
+.sub{font-size:14px;color:var(--mute);text-align:center;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+textarea,input{width:100%;background:transparent;color:var(--text);border:0;outline:0;font:inherit;font-size:15px;resize:none}
+textarea{height:120px}
+.row{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:8px}
+.sub-ok{color:var(--ok)}
+.btn{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.link{background:none;border:0;color:var(--mute);font:inherit;font-size:12px;margin:10px auto 0;display:block;cursor:pointer}
+.keybox{display:flex;align-items:center;gap:8px;border:1px solid var(--acc);border-radius:12px;padding:12px 14px}
+.hist h2{font-size:13px;color:var(--mute);margin:24px 0 8px;font-weight:500}
+.item{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);background:var(--card);border-radius:12px;margin-bottom:8px;font-size:14px}
+.item b{color:var(--ok)}
+.item span{margin-left:auto;font-size:11px;color:var(--mute);white-space:nowrap}
+.empty{font-size:13px;color:var(--mute);text-align:center;padding:14px}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-140%);transition:.35s;width:min(92vw,400px);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:9}
+#toast.show{transform:translate(-50%,0)}
+#toast small{color:var(--mute);display:block;font-size:11px;margin-bottom:2px}
+.foot{text-align:center;font-size:12px;color:var(--mute);margin-top:28px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo">P</div>P Notify</div>
+    <div class="pill" id="status"><i></i>চালু আছে</div>
+  </header>
+
+  <!-- API key screen -->
+  <section id="auth">
+    <div class="bell">🔔</div>
+    <h1>API key দিন</h1>
+    <p class="sub">আপনার সিক্রেট key দিয়ে লগইন করুন (ডেমোতে যেকোনো key চলবে)</p>
+    <div class="keybox"><span>🔑</span><input id="key" type="password" placeholder="cn_live_…" autocomplete="off"></div>
+    <button class="btn" id="login">চালু করুন</button>
+  </section>
+
+  <!-- Composer -->
+  <section id="app" class="hide">
+    <div class="bell" id="bell">🔔</div>
+    <h1>নোটিফিকেশন পাঠান</h1>
+    <p class="sub">লিখুন, তারপর সবার ডিভাইসে পাঠান</p>
+    <div class="card">
+      <textarea id="msg" maxlength="200" placeholder="এখানে আপনার বার্তা লিখুন…"></textarea>
+      <div class="row"><span class="sub-ok">● রেজিস্টার্ড সাবস্ক্রাইবার: ১২৮</span><span id="cnt">০/২০০</span></div>
+    </div>
+    <button class="btn" id="send" disabled>বার্তা পাঠান</button>
+    <button class="link" id="logout">API key বদলান</button>
+
+    <div class="hist">
+      <h2>পাঠানো বার্তা</h2>
+      <div id="list"><div class="empty">এখনও কিছু পাঠানো হয়নি</div></div>
+    </div>
+  </section>
+
+  <div class="foot">Powered by Netlify · ডেমো সংস্করণ</div>
+</div>
+<div id="toast"><small>P Notify · এখন</small><div id="tt"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+let items=[],toastT;
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function show(authed){$("auth").classList.toggle("hide",authed);$("app").classList.toggle("hide",!authed)}
+function render(){
+  $("list").innerHTML=items.length?items.map(i=>`<div class="item"><b>✓</b><div></div><span>${i.t}</span></div>`).join(""):'<div class="empty">এখনও কিছু পাঠানো হয়নি</div>';
+  [...$("list").querySelectorAll(".item>div")].forEach((el,k)=>el.textContent=items[k].m);
+}
+function toast(m){
+  $("tt").textContent=m;$("toast").classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("show"),3500);
+}
+$("login").onclick=()=>{
+  if(!$("key").value.trim()){$("key").focus();return}
+  store("pn_key","1");show(true)
+};
+$("logout").onclick=()=>{store("pn_key","");$("key").value="";show(false)};
+$("msg").oninput=e=>{
+  const n=e.target.value.trim().length;
+  $("cnt").textContent=bn(e.target.value.length)+"/২০০";
+  $("send").disabled=!n;
+};
+$("send").onclick=async()=>{
+  const m=$("msg").value.trim();if(!m)return;
+  const now=new Date();
+  const t=bn(now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
+  items.unshift({m,t});items=items.slice(0,20);render();
+  $("msg").value="";$("cnt").textContent="০/২০০";$("send").disabled=true;
+  const b=$("bell");b.classList.remove("ring");void b.offsetWidth;b.classList.add("ring");
+  toast(m);
+  try{
+    if("Notification" in window){
+      if(Notification.permission==="default")await Notification.requestPermission();
+      if(Notification.permission==="granted")new Notification("P Notify",{body:m});
+    }
+  }catch(e){}
+};
+if(store("pn_key"))show(true);
+</script>
+</body>
+</html>
